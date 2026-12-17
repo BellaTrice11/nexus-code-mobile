@@ -709,39 +709,59 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
-    // Botão de travar / destravar em paisagem
+  // Botão de travar / destravar em paisagem
     const btnRotate = document.getElementById("btn-rotate-layout");
     let landscapeLocked = false;
 
-    btnRotate.addEventListener("click", async () => {
-      landscapeLocked = !landscapeLocked;
-      document.body.classList.toggle("force-landscape", landscapeLocked);
+    async function unlockScreenOrientation() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
 
       try {
-        if (landscapeLocked) {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen().catch(() => {});
-          }
-          if (screen.orientation && screen.orientation.lock) {
-            await screen.orientation.lock("landscape");
-          }
-          btnRotate.title = "Destravar tela";
-          logTerm("Tela travada em paisagem.", "term-sys");
-        } else {
-          if (screen.orientation && screen.orientation.unlock) {
-            screen.orientation.unlock();
-          }
-          if (document.fullscreenElement && document.exitFullscreen) {
-            await document.exitFullscreen().catch(() => {});
-          }
-          btnRotate.title = "Travar em paisagem";
-          logTerm("Tela destravada.", "term-sys");
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
         }
-      } catch (_) {
-        logTerm("Trava física não suportada neste navegador; layout paisagem alternado.", "term-sys");
+      } catch (_) {}
+    }
+
+    async function lockScreenLandscape() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (_) {}
+
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock("landscape");
+      }
+    }
+
+    btnRotate.addEventListener("click", async () => {
+      if (!landscapeLocked) {
+        landscapeLocked = true;
+        document.body.classList.add("force-landscape");
+        btnRotate.title = "Destravar tela";
+
+        try {
+          await lockScreenLandscape();
+          logTerm("Tela travada em paisagem.", "term-sys");
+        } catch (_) {
+          logTerm("Trava física não suportada neste navegador; modo paisagem forçado.", "term-sys");
+        }
+      } else {
+        landscapeLocked = false;
+        document.body.classList.remove("force-landscape");
+        btnRotate.title = "Travar em paisagem";
+
+        await unlockScreenOrientation();
+        window.dispatchEvent(new Event("resize"));
+        logTerm("Tela destravada.", "term-sys");
       }
     });
-
+    
     // Navegação mobile retrato
     document.querySelectorAll(".mobile-nav button").forEach((btn) => {
       btn.onclick = () => {
