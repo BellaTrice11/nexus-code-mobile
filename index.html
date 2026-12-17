@@ -456,7 +456,7 @@
         <span>NEXUS CODE</span>
       </div>
       <div class="top-actions">
-        <button class="btn-rotate" id="btn-rotate-layout" type="button" title="Girar tela / Alternar paisagem" aria-label="Girar tela">
+        <button class="btn-rotate" id="btn-rotate-layout" type="button" title="Travar em paisagem / Destravar tela" aria-label="Travar ou destravar paisagem">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
             <path d="M21 3v5h-5"></path>
@@ -517,9 +517,7 @@
             <option value="meta/muse-ember-1.1:free">Meta Muse Ember 1.1 (Grátis)</option>
             <option value="openai/gpt-4o-mini">GPT-4o mini (Pago)</option>
             <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet (Pago)</option>
-            <option value="google/gemini-2.5-pro-preview">Gemini 2.5 Pro (Pago)</option>      
-                                        
-                                                              
+            <option value="google/gemini-2.5-pro-preview">Gemini 2.5 Pro (Pago)</option>
           </select>
         </div>
         <div class="ai-messages" id="ai-messages">
@@ -711,23 +709,36 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
-    // Botão de rotação / modo paisagem
+    // Botão de travar / destravar em paisagem
     const btnRotate = document.getElementById("btn-rotate-layout");
+    let landscapeLocked = false;
+
     btnRotate.addEventListener("click", async () => {
-      const forced = document.body.classList.toggle("force-landscape");
+      landscapeLocked = !landscapeLocked;
+      document.body.classList.toggle("force-landscape", landscapeLocked);
+
       try {
-        if (screen.orientation && screen.orientation.lock) {
-          if (forced) {
-            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-              await document.documentElement.requestFullscreen().catch(() => {});
-            }
+        if (landscapeLocked) {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen().catch(() => {});
+          }
+          if (screen.orientation && screen.orientation.lock) {
             await screen.orientation.lock("landscape");
-          } else {
+          }
+          btnRotate.title = "Destravar tela";
+          logTerm("Tela travada em paisagem.", "term-sys");
+        } else {
+          if (screen.orientation && screen.orientation.unlock) {
             screen.orientation.unlock();
           }
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen().catch(() => {});
+          }
+          btnRotate.title = "Travar em paisagem";
+          logTerm("Tela destravada.", "term-sys");
         }
       } catch (_) {
-        logTerm("Rotação física bloqueada pelo sistema; modo paisagem alternado.", "term-sys");
+        logTerm("Trava física não suportada neste navegador; layout paisagem alternado.", "term-sys");
       }
     });
 
@@ -766,7 +777,6 @@
             const nextLeft = Math.max(70, Math.min(maxSide, startLeft + deltaX));
             rootStyle.setProperty("--left-col-width", nextLeft + "px");
           } else if (side === "right") {
-            // Arrastar para a direita (+deltaX) diminui a largura da IA e alarga o editor
             const nextRight = Math.max(90, Math.min(maxSide, startRight - deltaX));
             rootStyle.setProperty("--right-col-width", nextRight + "px");
           }
@@ -848,7 +858,7 @@
       b.className = "sym-btn " + (s.cls || "");
       b.textContent = s.label;
       b.addEventListener("pointerdown", (e) => {
-        e.preventDefault(); // Mantém o foco e o cursor no editor!
+        e.preventDefault();
         insertAtCursor(s.val);
       });
       symGrid.appendChild(b);
