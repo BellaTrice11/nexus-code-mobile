@@ -744,7 +744,7 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
-  // Botão de travar / destravar em paisagem (sem tela cheia, sem aviso grande do Chrome)
+// Botão de travar / destravar em paisagem (com tela cheia + toast rápido)
     const btnRotate = document.getElementById("btn-rotate-layout");
     const topToast = document.getElementById("top-toast");
     let landscapeLocked = false;
@@ -759,6 +759,128 @@
         topToast.classList.remove("show");
       }, 1100);
     }
+
+    async function enterFullscreenSafe() {
+      const el = document.documentElement;
+      const reqFn =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.mozRequestFullScreen ||
+        el.msRequestFullscreen;
+      if (reqFn && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await reqFn.call(el);
+        } catch (_) {}
+      }
+    }
+
+    async function exitFullscreenSafe() {
+      const exitFn =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.mozCancelFullScreen ||
+        document.msExitFullscreen;
+      if (exitFn && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await exitFn.call(document);
+        } catch (_) {}
+      }
+    }
+
+    btnRotate.addEventListener("click", async () => {
+      if (!landscapeLocked) {
+        landscapeLocked = true;
+        document.body.classList.remove("force-portrait");
+        document.body.classList.add("force-landscape");
+        btnRotate.title = "Destravar tela";
+
+        await enterFullscreenSafe();
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape");
+          }
+        } catch (_) {}
+
+        showQuickToast("Paisagem travada");
+        logTerm("Tela cheia e modo paisagem ativados.", "term-sys");
+      } else {
+        landscapeLocked = false;
+        document.body.classList.remove("force-landscape");
+        document.body.classList.add("force-portrait");
+        btnRotate.title = "Travar em paisagem";
+
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+
+        await exitFullscreenSafe();
+        showQuickToast("Modo normal");
+        logTerm("Tela cheia e modo paisagem desativados.", "term-sys");
+      }
+    });
+
+    async function enterFullscreenSafe() {
+      const el = document.documentElement;
+      const reqFn =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.mozRequestFullScreen ||
+        el.msRequestFullscreen;
+      if (reqFn && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await reqFn.call(el);
+        } catch (_) {}
+      }
+    }
+
+    async function exitFullscreenSafe() {
+      const exitFn =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.mozCancelFullScreen ||
+        document.msExitFullscreen;
+      if (exitFn && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await exitFn.call(document);
+        } catch (_) {}
+      }
+    }
+
+    btnRotate.addEventListener("click", async () => {
+      if (!landscapeLocked) {
+        landscapeLocked = true;
+        document.body.classList.remove("force-portrait");
+        document.body.classList.add("force-landscape");
+        btnRotate.title = "Destravar tela";
+
+        await enterFullscreenSafe();
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape");
+          }
+        } catch (_) {}
+
+        showQuickToast("Paisagem travada");
+        logTerm("Tela cheia e modo paisagem ativados.", "term-sys");
+      } else {
+        landscapeLocked = false;
+        document.body.classList.remove("force-landscape");
+        document.body.classList.add("force-portrait");
+        btnRotate.title = "Travar em paisagem";
+
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+
+        await exitFullscreenSafe();
+        showQuickToast("Modo normal");
+        logTerm("Tela cheia e modo paisagem desativados.", "term-sys");
+      }
+    });
 
     btnRotate.addEventListener("click", async () => {
       if (!landscapeLocked) {
