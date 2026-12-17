@@ -1061,35 +1061,63 @@
     }
 
   
+
 if (btnFs) {
   btnFs.addEventListener("click", async () => {
     landscapeView = !landscapeView;
 
-    document.body.classList.toggle("force-landscape", landscapeView);
+    document.body.classList.toggle(
+      "force-landscape",
+      landscapeView
+    );
 
-    try {
-      if (landscapeView) {
+    if (landscapeView) {
+      try {
         if (!document.fullscreenElement) {
           await document.documentElement.requestFullscreen();
         }
 
+        if (screen.orientation?.lock) {
+          await screen.orientation.lock("landscape");
+        }
+
         showQuickToast("NEXUS CODE — MODO PC");
-      } else {
+
+      } catch (err) {
+        showQuickToast("Modo PC ativado");
+      }
+
+    } else {
+      try {
+        if (screen.orientation?.unlock) {
+          screen.orientation.unlock();
+        }
+
         if (document.fullscreenElement) {
           await document.exitFullscreen();
         }
 
-        showQuickToast("Modo retrato restaurado");
-      }
-    } catch (err) {
-      showQuickToast(
-        landscapeView
-          ? "Modo PC ativado"
-          : "Modo automático"
-      );
+      } catch (err) {}
+
+      showQuickToast("Modo retrato restaurado");
     }
   });
 }
+
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && landscapeView) {
+    landscapeView = false;
+
+    document.body.classList.remove("force-landscape");
+
+    try {
+      screen.orientation?.unlock();
+    } catch (err) {}
+
+    showQuickToast("Modo automático");
+  }
+});
+
 
 document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement && landscapeView) {
