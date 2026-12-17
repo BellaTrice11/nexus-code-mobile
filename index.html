@@ -708,6 +708,57 @@
       border-color: var(--neon-cyan);
       color: #fff;
     }
+
+/* =====================================
+   NEXUS CODE — SELEÇÃO E CÓPIA NO CELULAR
+===================================== */
+
+/* Evita selecionar a interface inteira */
+body,
+.topbar,
+.panel-header,
+.mobile-nav,
+button,
+.resizer-col,
+.resizer-row,
+.sym-window,
+.sym-header,
+.sym-btn {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+/* Permite selecionar e copiar textos */
+#editor,
+#ai-input,
+.ai-config input,
+.ai-config select,
+.ai-messages,
+.msg,
+#terminal-log,
+#problems-list,
+.problem-item,
+.file-item {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+
+/* Garante seleção natural dentro do editor */
+#editor {
+  touch-action: auto;
+  -webkit-touch-callout: default;
+}
+
+/* Permite selecionar mensagens e resultados */
+.msg,
+#terminal-log,
+#problems-list,
+.problem-item {
+  cursor: text;
+}
+
+    
   </style>
 </head>
 <body>
