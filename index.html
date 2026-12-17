@@ -383,27 +383,51 @@
       font-weight: 600;
     }
 
-  @media (max-width: 720px) {
-      body:not(.force-landscape):not(.unlock-portrait) .workspace {
-        display: flex;
-        flex-direction: column;
-      }
-      body:not(.force-landscape):not(.unlock-portrait) .workspace .panel { display: none; flex: 1; }
-      body:not(.force-landscape):not(.unlock-portrait) .workspace .panel.mobile-active { display: flex; }
-      body:not(.force-landscape):not(.unlock-portrait) .workspace .resizer-col,
-      body:not(.force-landscape):not(.unlock-portrait) .workspace .resizer-row { display: none; }
-      body:not(.force-landscape):not(.unlock-portrait) .mobile-nav { display: flex; }
+    /* Toast discreto no topo */
+    .top-toast {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(14, 14, 43, 0.95);
+      border: 1px solid var(--neon-cyan);
+      color: var(--text);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10000;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+    .top-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
-    body.unlock-portrait .workspace {
+    body.force-portrait .workspace {
       display: flex;
       flex-direction: column;
     }
-    body.unlock-portrait .workspace .panel { display: none; flex: 1; }
-    body.unlock-portrait .workspace .panel.mobile-active { display: flex; }
-    body.unlock-portrait .workspace .resizer-col,
-    body.unlock-portrait .workspace .resizer-row { display: none; }
-    body.unlock-portrait .mobile-nav { display: flex; }
+    body.force-portrait .workspace .panel { display: none; flex: 1; }
+    body.force-portrait .workspace .panel.mobile-active { display: flex; }
+    body.force-portrait .workspace .resizer-col,
+    body.force-portrait .workspace .resizer-row { display: none; }
+    body.force-portrait .mobile-nav { display: flex; }
+
+    @media (max-width: 720px) and (orientation: portrait) {
+      body:not(.force-landscape) .workspace {
+        display: flex;
+        flex-direction: column;
+      }
+      body:not(.force-landscape) .workspace .panel { display: none; flex: 1; }
+      body:not(.force-landscape) .workspace .panel.mobile-active { display: flex; }
+      body:not(.force-landscape) .workspace .resizer-col,
+      body:not(.force-landscape) .workspace .resizer-row { display: none; }
+      body:not(.force-landscape) .mobile-nav { display: flex; }
+    }
 
     /* Janela flutuante de símbolos */
     .sym-window {
@@ -557,6 +581,7 @@
       <button data-target="panel-ai">Trice AI</button>
       <button data-target="panel-terminal">Terminal</button>
     </nav>
+    <div class="top-toast" id="top-toast"></div>
   </div>
 
   <!-- Janela Flutuante de Símbolos -->
@@ -719,57 +744,41 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
- // Botão de travar / destravar em paisagem
+    // Botão de travar / destravar em paisagem (sem tela cheia forçada)
     const btnRotate = document.getElementById("btn-rotate-layout");
+    const topToast = document.getElementById("top-toast");
     let landscapeLocked = false;
+    let toastTimer = null;
 
-    async function exitFullscreenSafe() {
-      const exitFn =
-        document.exitFullscreen ||
-        document.webkitExitFullscreen ||
-        document.mozCancelFullScreen ||
-        document.msExitFullscreen;
-      if (exitFn && (document.fullscreenElement || document.webkitFullscreenElement)) {
-        try {
-          await exitFn.call(document);
-        } catch (_) {}
-      }
-    }
-
-    async function enterFullscreenSafe() {
-      const el = document.documentElement;
-      const reqFn =
-        el.requestFullscreen ||
-        el.webkitRequestFullscreen ||
-        el.mozRequestFullScreen ||
-        el.msRequestFullscreen;
-      if (reqFn && !(document.fullscreenElement || document.webkitFullscreenElement)) {
-        try {
-          await reqFn.call(el);
-        } catch (_) {}
-      }
+    function showQuickToast(msg) {
+      if (!topToast) return;
+      topToast.textContent = msg;
+      topToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        topToast.classList.remove("show");
+      }, 1100);
     }
 
     btnRotate.addEventListener("click", async () => {
       if (!landscapeLocked) {
         landscapeLocked = true;
-        document.body.classList.remove("unlock-portrait");
+        document.body.classList.remove("force-portrait");
         document.body.classList.add("force-landscape");
         btnRotate.title = "Destravar tela";
 
-        await enterFullscreenSafe();
         try {
           if (screen.orientation && screen.orientation.lock) {
             await screen.orientation.lock("landscape");
           }
-          logTerm("Tela travada em paisagem.", "term-sys");
-        } catch (_) {
-          logTerm("Modo paisagem ativado.", "term-sys");
-        }
+        } catch (_) {}
+
+        showQuickToast("Paisagem travada");
+        logTerm("Modo paisagem ativado.", "term-sys");
       } else {
         landscapeLocked = false;
         document.body.classList.remove("force-landscape");
-        document.body.classList.add("unlock-portrait");
+        document.body.classList.add("force-portrait");
         btnRotate.title = "Travar em paisagem";
 
         try {
@@ -778,12 +787,11 @@
           }
         } catch (_) {}
 
-        await exitFullscreenSafe();
-        window.dispatchEvent(new Event("resize"));
+        showQuickToast("Modo normal");
         logTerm("Modo paisagem desativado.", "term-sys");
       }
     });
-    
+
     // Navegação mobile retrato
     document.querySelectorAll(".mobile-nav button").forEach((btn) => {
       btn.onclick = () => {
