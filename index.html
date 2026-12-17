@@ -694,7 +694,7 @@
     <div class="sym-grid" id="sym-grid"></div>
   </div>
 
-  <script>
+ <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
@@ -911,10 +911,11 @@
       }
     };
 
-    // Botão de tela cheia mantendo modo retrato
+    // Botão de alternar modo paisagem / PC (sem requestFullscreen e sem poluir o terminal)
     const btnFs = document.getElementById("btn-fullscreen-toggle");
     const topToast = document.getElementById("top-toast");
     let toastTimer = null;
+    let landscapeView = false;
 
     function showQuickToast(msg) {
       if (!topToast) return;
@@ -926,35 +927,13 @@
       }, 1100);
     }
 
-    async function toggleFullscreenKeepPortrait() {
-      const fsActive = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      try {
-        if (!fsActive) {
-          const el = document.documentElement;
-          const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
-          if (reqFn) await reqFn.call(el);
-          if (screen.orientation && screen.orientation.lock) {
-            await screen.orientation.lock("portrait").catch(() => {});
-          }
-          document.body.classList.add("is-fullscreen");
-          showQuickToast("Tela cheia");
-        } else {
-          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
-          if (exitFn) await exitFn.call(document);
-          if (screen.orientation && screen.orientation.unlock) {
-            try { screen.orientation.unlock(); } catch (_) {}
-          }
-          document.body.classList.remove("is-fullscreen");
-          showQuickToast("Modo normal");
-        }
-      } catch (_) {}
+    if (btnFs) {
+      btnFs.addEventListener("click", () => {
+        landscapeView = !landscapeView;
+        document.body.classList.toggle("force-landscape", landscapeView);
+        showQuickToast(landscapeView ? "Modo PC (paisagem)" : "Modo automático");
+      });
     }
-
-    btnFs.addEventListener("click", toggleFullscreenKeepPortrait);
-    document.addEventListener("fullscreenchange", () => {
-      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      document.body.classList.toggle("is-fullscreen", active);
-    });
 
     // Navegação mobile retrato
     document.querySelectorAll(".mobile-nav button").forEach((btn) => {
@@ -1004,27 +983,29 @@
 
     // Redimensionar altura do terminal
     const resizerTerm = document.getElementById("resizer-term");
-    resizerTerm.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      resizerTerm.setPointerCapture(e.pointerId);
-      const startY = e.clientY;
-      const startHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--term-height")) || 150;
+    if (resizerTerm) {
+      resizerTerm.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        resizerTerm.setPointerCapture(e.pointerId);
+        const startY = e.clientY;
+        const startHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--term-height")) || 150;
 
-      const onMove = (moveEvent) => {
-        const deltaY = startY - moveEvent.clientY;
-        const maxHeight = Math.max(140, window.innerHeight * 0.5);
-        rootStyle.setProperty("--term-height", Math.max(70, Math.min(maxHeight, startHeight + deltaY)) + "px");
-      };
+        const onMove = (moveEvent) => {
+          const deltaY = startY - moveEvent.clientY;
+          const maxHeight = Math.max(140, window.innerHeight * 0.5);
+          rootStyle.setProperty("--term-height", Math.max(70, Math.min(maxHeight, startHeight + deltaY)) + "px");
+        };
 
-      const onUp = () => {
-        resizerTerm.removeEventListener("pointermove", onMove);
-        resizerTerm.removeEventListener("pointerup", onUp);
-        resizerTerm.removeEventListener("pointercancel", onUp);
-      };
-      resizerTerm.addEventListener("pointermove", onMove);
-      resizerTerm.addEventListener("pointerup", onUp);
-      resizerTerm.addEventListener("pointercancel", onUp);
-    });
+        const onUp = () => {
+          resizerTerm.removeEventListener("pointermove", onMove);
+          resizerTerm.removeEventListener("pointerup", onUp);
+          resizerTerm.removeEventListener("pointercancel", onUp);
+        };
+        resizerTerm.addEventListener("pointermove", onMove);
+        resizerTerm.addEventListener("pointerup", onUp);
+        resizerTerm.addEventListener("pointercancel", onUp);
+      });
+    }
 
     // Janela flutuante de símbolos
     const symWindow = document.getElementById("sym-window");
