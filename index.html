@@ -428,7 +428,7 @@
     }
 
     /* Em telas largas (paisagem), o layout muda para o estilo PC */
-    @media (min-width: 821px), (orientation: landscape) {
+    @media (min-width: 821px) {
       .workspace {
         display: grid;
         grid-template-columns: minmax(110px, var(--left-col-width)) 6px 1fr 6px minmax(150px, var(--right-col-width));
@@ -476,7 +476,7 @@
     }
 
     /* Estilo PC no modo paisagem (ou forçado por classe) */
-    @media (orientation: landscape) {
+    @media (min-width: 821px) {
       .workspace {
         display: grid;
         grid-template-columns: minmax(110px, var(--left-col-width)) 6px 1fr 6px minmax(150px, var(--right-col-width));
@@ -501,99 +501,139 @@
     }
     
 /* =========================================
-   NEXUS CODE — LAYOUT MOBILE PAISAGEM
-   Mantém as quatro áreas visíveis
+   NEXUS CODE — AJUSTE DO MODO PC NO CELULAR
+   Só é ativado quando o botão adiciona force-landscape.
 ========================================= */
-@media (orientation: landscape) and (max-width: 1100px) {
-
-  .app {
+@media (max-width: 820px) {
+  body.force-landscape .app {
     height: 100vh;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
   }
 
-  .workspace {
+  body.force-landscape .workspace {
+    flex: 1;
     display: grid !important;
-
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     grid-template-columns:
-      minmax(90px, 18vw)
-      5px
+      minmax(68px, 21vw)
+      4px
       minmax(0, 1fr)
-      5px
-      minmax(135px, 25vw);
-
+      4px
+      minmax(100px, 27vw);
     grid-template-rows:
       minmax(0, 1fr)
-      5px
-      clamp(75px, 25vh, 145px);
-
+      4px
+      clamp(70px, 22vh, 125px);
     grid-template-areas:
       "files res-left center res-right ai"
       "files res-left res-term res-right ai"
       "files res-left terminal res-right ai";
-
     gap: 0;
-    min-height: 0;
-    overflow: hidden;
   }
 
-  /* Raiz, editor e Trice AI sempre visíveis */
-  .workspace .panel {
+  body.force-landscape .workspace .panel {
     display: flex !important;
     min-width: 0;
     min-height: 0;
-    border: none;
     overflow: hidden;
+    border: none;
   }
 
-  /* Divisórias de redimensionamento */
-  .workspace .resizer-col,
-  .workspace .resizer-row {
+  body.force-landscape .workspace .resizer-col,
+  body.force-landscape .workspace .resizer-row {
     display: flex !important;
-    min-width: 5px;
-    min-height: 5px;
+    min-width: 4px;
+    min-height: 4px;
   }
 
-  /* A navegação do retrato desaparece */
-  .mobile-nav {
+  body.force-landscape .mobile-nav {
     display: none !important;
   }
 
-  /* Ajustes para aproveitar a altura do celular */
-  .panel-header {
-    padding: 3px 6px;
+  body.force-landscape .panel-header {
+    padding: 4px 5px;
+    gap: 3px;
+    font-size: 9px;
+  }
+
+  body.force-landscape .file-list { padding: 4px; }
+
+  body.force-landscape .file-item {
+    padding: 5px 4px;
     font-size: 10px;
   }
 
-  .ai-config {
+  body.force-landscape #editor {
+    min-width: 0;
+    padding: 6px;
+    font-size: 11px;
+  }
+
+  body.force-landscape .center-tabs,
+  body.force-landscape .term-tabs { gap: 2px; }
+
+  body.force-landscape .center-tabs button,
+  body.force-landscape .term-tabs button {
+    padding: 2px 4px;
+    font-size: 9px;
+  }
+
+  body.force-landscape .ai-config {
     padding: 4px;
     gap: 3px;
   }
 
-  .ai-messages {
+  body.force-landscape .ai-config input,
+  body.force-landscape .ai-config select {
+    min-width: 0;
+    padding: 4px;
+    font-size: 9px;
+  }
+
+  body.force-landscape .ai-messages {
+    min-width: 0;
     padding: 5px;
     gap: 5px;
-    font-size: 11px;
+    font-size: 10px;
   }
 
-  .ai-input-bar {
-    padding: 4px;
+  body.force-landscape .msg {
+    max-width: 100%;
+    padding: 5px 6px;
   }
 
-  #ai-input {
+  body.force-landscape .ai-input-bar {
     min-width: 0;
-    font-size: 11px;
+    padding: 4px;
+    gap: 3px;
   }
 
-  .file-item {
-    padding: 4px 5px;
+  body.force-landscape #ai-input {
+    min-width: 0;
+    width: 0;
+    padding: 5px;
+    font-size: 10px;
+  }
+
+  body.force-landscape #ai-send {
+    padding: 5px;
+    font-size: 9px;
+  }
+
+  body.force-landscape #terminal-log,
+  body.force-landscape #problems-list {
+    min-width: 0;
+    padding: 5px;
     font-size: 10px;
   }
 }
 
-
-    /* Toast discreto no topo */
+    
     .top-toast {
       position: fixed;
       top: 10px;
