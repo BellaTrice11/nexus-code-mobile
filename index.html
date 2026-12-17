@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nexus Code Mobile — Nebula OS</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <meta name="theme-color" content="#0d0d1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root {
+      --bg-deep: #05050a;
+      --bg-panel: #0d0d1a;
+      --bg-header: #131326;
+      --bg-hover: #1c1c38;
+      --border: #252547;
+      --cyan: #00f3ff;
+      --purple: #a855f7;
+      --pink: #ff2a85;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --text-muted: #8b94b8;
+      --font-mono: 'Fira Code', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(168, 85, 247, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(0, 243, 255, 0.10) 0%, transparent 40%);
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      height: 44px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--bg-panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-run {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.18), rgba(168, 85, 247, 0.22));
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.15);
+    }
+
+    .btn-layout {
+      border-color: var(--purple);
+      color: #d8b4fe;
+    }
+
+    /* MAIN WORKSPACE */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .main-row {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .panel.active {
+      display: flex;
+      flex: 1;
+    }
+
+    .panel-header {
+      height: 32px;
+      background: rgba(19, 19, 38, 0.85);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .panel-header span.accent {
+      color: var(--cyan);
+    }
+
+    /* RAIZ (EXPLORER) */
+    .file-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      margin-bottom: 3px;
+      border: 1px solid transparent;
+    }
+
+    .file-item.active {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .file-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .del-file {
+      background: none;
+      border: none;
+      color: var(--pink);
+      font-size: 14px;
+      padding: 2px 6px;
+      cursor: pointer;
+      opacity: 0.7;
+    }
+
+    /* EDITOR & PREVIEW */
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .subtab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab.active {
+      background: rgba(0, 243, 255, 0.15);
+      border-color: rgba(0, 243, 255, 0.4);
+      color: var(--cyan);
+    }
+
+    .editor-body {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      background: #080812;
+    }
+
+    .line-numbers {
+      width: 36px;
+      background: #0a0a16;
+      border-right: 1px solid var(--border);
+      color: #4f5678;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 10px 4px;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #code-editor {
+      flex: 1;
+      background: transparent;
+      color: #f1f5f9;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 10px;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    #preview-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      display: none;
+    }
+
+    /* QUICK SYMBOL BAR */
+    .symbol-bar {
+      height: 36px;
+      background: var(--bg-header);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .symbol-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sym-btn {
+      background: var(--bg-panel);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      min-width: 32px;
+      height: 26px;
+      padding: 0 7px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sym-btn:active {
+      background: rgba(0, 243, 255, 0.25);
+    }
+
+    /* TRICE AI PANEL */
+    .ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .ai-msg {
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .ai-msg.bot {
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #f3e8ff;
+    }
+
+    .ai-msg.user {
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      color: #e0f2fe;
+      align-self: flex-end;
+    }
+
+    .ai-quick-actions {
+      display: flex;
+      gap: 4px;
+      padding: 4px 8px;
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+      background: rgba(13, 13, 26, 0.9);
+      flex-shrink: 0;
+    }
+
+    .ai-chip {
+      background: #181830;
+      border: 1px solid var(--purple);
+      color: #e9d5ff;
+      border-radius: 12px;
+      padding: 3px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .ai-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-header);
+      flex-shrink: 0;
+    }
+
+    .ai-input-row input {
+      flex: 1;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+
+    /* TERMINAL PANEL */
+    .terminal-output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.45;
+      background: #040408;
+    }
+
+    .log-line { margin-bottom: 3px; }
+    .log-info { color: var(--cyan); }
+    .log-warn { color: var(--yellow); }
+    .log-err { color: var(--pink); }
+    .log-sys { color: var(--purple); }
+
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      background: #090914;
+      border-top: 1px solid var(--border);
+      padding: 4px 8px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .terminal-input-row span {
+      color: var(--pink);
+      font-family: var(--font-mono);
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    .terminal-input-row input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    /* BOTTOM NAV (PORTRAIT MOBILE) */
+    .bottom-nav {
+      height: 50px;
+      background: var(--bg-header);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 100%;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(0, 243, 255, 0.08);
+      border-top: 2px solid var(--cyan);
+    }
+
+    .nav-icon { font-size: 15px; }
+
+    /* =========================================================
+       MODO PAISAGEM / DESKTOP IDE (Raiz Esq | Editor | IA Dir | Term Embaixo)
+       ========================================================= */
+    @media (orientation: landscape) {
+      body:not(.force-portrait) .bottom-nav {
+        display: none;
+      }
+
+      body:not(.force-portrait) .main-row {
+        flex-direction: row;
+      }
+
+      body:not(.force-portrait) #panel-files {
+        display: flex !important;
+        width: 19%;
+        min-width: 135px;
+        max-width: 220px;
+        border-right: 1px solid var(--border);
+        flex: none;
+      }
+
+      body:not(.force-portrait) #panel-editor {
+        display: flex !important;
+        flex: 1;
+        min-width: 0;
+      }
+
+      body:not(.force-portrait) #panel-ai {
+        display: flex !important;
+        width: 27%;
+        min-width: 185px;
+        max-width: 310px;
+        border-left: 1px solid var(--border);
+        flex: none;
+      }
+
+      body:not(.force-portrait) #panel-terminal {
+        display: flex !important;
+        height: 28%;
+        min-height: 95px;
+        max-height: 200px;
+        border-top: 1px solid var(--border);
+        flex: none;
+      }
+
+      body:not(.force-portrait) #panel-terminal.collapsed {
+        height: 32px;
+        min-height: 32px;
+      }
+    }
+
+    /* FORÇAR MODO PC MESMO EM RETRATO */
+    body.force-landscape .bottom-nav {
+      display: none;
+    }
+
+    body.force-landscape .main-row {
+      flex-direction: row;
+    }
+
+    body.force-landscape #panel-files {
+      display: flex !important;
+      width: 22%;
+      min-width: 105px;
+      border-right: 1px solid var(--border);
+      flex: none;
+    }
+
+    body.force-landscape #panel-editor {
+      display: flex !important;
+      flex: 1;
+      min-width: 0;
+    }
+
+    body.force-landscape #panel-ai {
+      display: flex !important;
+      width: 28%;
+      min-width: 130px;
+      border-left: 1px solid var(--border);
+      flex: none;
+    }
+
+    body.force-landscape #panel-terminal {
+      display: flex !important;
+      height: 26%;
+      min-height: 95px;
+      border-top: 1px solid var(--border);
+      flex: none;
+    }
+
+    body.force-landscape #panel-terminal.collapsed {
+      height: 32px;
+      min-height: 32px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>NEXUS CODE</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-layout" id="btn-toggle-layout" title="Alternar Modo PC / Mobile">🖥️ Modo PC</button>
+        <button class="btn btn-run" id="btn-run">▶ Executar</button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <main class="workspace">
+      <div class="main-row">
+        <!-- ESQUERDA: RAIZ -->
+        <section class="panel" id="panel-files">
+          <div class="panel-header">
+            <span>📁 Raiz</span>
+            <button class="btn" id="btn-new-file" style="padding:2px 6px;font-size:11px;">+ Arquivo</button>
+          </div>
+          <div class="file-list" id="file-list"></div>
+          <div style="padding:8px;border-top:1px solid var(--border);">
+            <button class="btn" id="btn-reset-project" style="width:100%;justify-content:center;font-size:11px;color:var(--text-muted);">↺ Restaurar Exemplo</button>
+          </div>
+        </section>
+
+        <!-- CENTRO: EDITOR / PREVIEW -->
+        <section class="panel active" id="panel-editor">
+          <div class="panel-header">
+            <span class="accent" id="current-filename">index.html</span>
+            <div class="editor-tabs">
+              <button class="subtab active" id="tab-code">Código</button>
+              <button class="subtab" id="tab-preview">Preview</button>
+            </div>
+          </div>
+
+          <div class="editor-body" id="code-container">
+            <div class="line-numbers" id="line-numbers">1</div>
+            <textarea id="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          </div>
+
+          <iframe id="preview-frame" sandbox="allow-scripts allow-modals"></iframe>
+
+          <div class="symbol-bar" id="symbol-bar">
+            <button class="sym-btn" data-sym="  ">Tab</button>
+            <button class="sym-btn" data-sym="<">&lt;</button>
+            <button class="sym-btn" data-sym=">">&gt;</button>
+            <button class="sym-btn" data-sym="{">{</button>
+            <button class="sym-btn" data-sym="}">}</button>
+            <button class="sym-btn" data-sym="(">(</button>
+            <button class="sym-btn" data-sym=")">)</button>
+            <button class="sym-btn" data-sym=";">;</button>
+            <button class="sym-btn" data-sym="=">=</button>
+            <button class="sym-btn" data-sym='"'>"</button>
+            <button class="sym-btn" data-sym="'">'</button>
+            <button class="sym-btn" data-sym="/">/</button>
+            <button class="sym-btn" data-sym="[">[</button>
+            <button class="sym-btn" data-sym="]">]</button>
+          </div>
+        </section>
+
+        <!-- DIREITA: TRICE AI -->
+        <section class="panel" id="panel-ai">
+          <div class="panel-header">
+            <span style="color:#d8b4fe;">✨ Trice AI</span>
+            <button class="btn" id="btn-clear-ai" style="padding:1px 6px;font-size:10px;">Limpar</button>
+          </div>
+          <div class="ai-messages" id="ai-messages">
+            <div class="ai-msg bot">
+              Olá! Sou a <strong>Trice AI</strong>. Gire o celular para usar a Raiz na esquerda, Editor no centro, eu aqui na direita e o Terminal embaixo!
+            </div>
+          </div>
+          <div class="ai-quick-actions">
+            <button class="ai-chip" data-prompt="Explicar arquivo atual">💡 Explicar</button>
+            <button class="ai-chip" data-prompt="Inserir botão neon">⚡ Botão Neon</button>
+            <button class="ai-chip" data-prompt="Verificar estrutura">🔍 Revisar</button>
+          </div>
+          <div class="ai-input-row">
+            <input type="text" id="ai-input" placeholder="Peça código à Trice...">
+            <button class="btn btn-layout" id="btn-send-ai">➤</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- EMBAIXO: TERMINAL -->
+      <section class="panel" id="panel-terminal">
+        <div class="panel-header">
+          <span>📟 Terminal Nebula</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn" id="btn-clear-term" style="padding:1px 6px;font-size:10px;">Limpar</button>
+            <button class="btn" id="btn-collapse-term" style="padding:1px 6px;font-size:10px;">⇕</button>
+          </div>
+        </div>
+        <div class="terminal-output" id="terminal-output">
+          <div class="log-line log-sys">[Nebula OS] Ambiente mobile pronto. Toque em Executar para rodar seu projeto.</div>
+        </div>
+        <div class="terminal-input-row">
+          <span>❯</span>
+          <input type="text" id="terminal-cmd" placeholder="Digite comando JS (ex: 2 + 2 ou help)...">
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAV (PORTRAIT) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn" data-target="panel-files">
+        <span class="nav-icon">📁</span>
+        <span>Raiz</span>
+      </button>
+      <button class="nav-btn active" data-target="panel-editor" data-mode="code">
+        <span class="nav-icon">💻</span>
+        <span>Editor</span>
+      </button>
+      <button class="nav-btn" data-target="panel-editor" data-mode="preview">
+        <span class="nav-icon">👁️</span>
+        <span>Preview</span>
+      </button>
+      <button class="nav-btn" data-target="panel-ai">
+        <span class="nav-icon">✨</span>
+        <span>Trice AI</span>
+      </button>
+      <button class="nav-btn" data-target="panel-terminal">
+        <span class="nav-icon">📟</span>
+        <span>Terminal</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const DEFAULT_FILES = {
+      'index.html': `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Projeto Nebula</title>
+</head>
+<body>
+  <div class="card">
+    <h1>Olá, NEXUS! 🚀</h1>
+    <p>Editando direto no celular com estilo cósmico.</p>
+    <button id="btn-glow">Ativar Pulso</button>
+  </div>
+</body>
+</html>`,
+      'style.css': `body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at top, #1b1035, #05050a);
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+}
+
+.card {
+  text-align: center;
+  padding: 2rem;
+  border-radius: 16px;
+  background: rgba(19, 19, 38, 0.85);
+  border: 1px solid #00f3ff;
+  box-shadow: 0 0 25px rgba(0, 243, 255, 0.25);
+}
+
+button {
+  margin-top: 1rem;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #00f3ff, #a855f7);
+  color: #05050a;
+  font-weight: bold;
+  cursor: pointer;
+}`,
+      'script.js': `console.log("Sistema Nexus iniciado com sucesso!");
+
+document.getElementById("btn-glow")?.addEventListener("click", () => {
+  console.log("Pulso cósmico ativado!");
+  document.body.style.filter = "hue-rotate(45deg)";
+});`
+    };
+
+    let files = JSON.parse(localStorage.getItem('nexus_mobile_files')) || { ...DEFAULT_FILES };
+    let currentFile = localStorage.getItem('nexus_mobile_current') || 'index.html';
+    if (!files[currentFile]) currentFile = Object.keys(files)[0];
+
+    const editor = document.getElementById('code-editor');
+    const lineNumbers = document.getElementById('line-numbers');
+    const fileListEl = document.getElementById('file-list');
+    const currentFilenameEl = document.getElementById('current-filename');
+    const previewFrame = document.getElementById('preview-frame');
+    const codeContainer = document.getElementById('code-container');
+    const symbolBar = document.getElementById('symbol-bar');
+    const termOutput = document.getElementById('terminal-output');
+
+    function saveState() {
+      localStorage.setItem('nexus_mobile_files', JSON.stringify(files));
+      localStorage.setItem('nexus_mobile_current', currentFile);
+    }
+
+    function updateLineNumbers() {
+      const lines = editor.value.split('\n').length;
+      lineNumbers.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+    }
+
+    function renderFileList() {
+      fileListEl.innerHTML = '';
+      Object.keys(files).forEach((name) => {
+        const div = document.createElement('div');
+        div.className = 'file-item' + (name === currentFile ? ' active' : '');
+        const icon = name.endsWith('.html') ? '🌐' : name.endsWith('.css') ? '🎨' : name.endsWith('.js') ? '⚡' : '📄';
+        div.innerHTML = `
+          <span class="file-name">${icon} ${name}</span>
+          ${Object.keys(files).length > 1 ? `<button class="del-file" data-del="${name}">✕</button>` : ''}
+        `;
+        div.addEventListener('click', (e) => {
+          if (e.target.dataset.del) {
+            delete files[e.target.dataset.del];
+            if (currentFile === e.target.dataset.del) currentFile = Object.keys(files)[0];
+            saveState();
+            renderFileList();
+            loadFile(currentFile);
+            return;
+          }
+          loadFile(name);
+          switchEditorSubtab('code');
+          if (window.innerWidth < window.innerHeight && !document.body.classList.contains('force-landscape')) {
+            activateMobilePanel('panel-editor');
+          }
+        });
+        fileListEl.appendChild(div);
+      });
+    }
+
+    function loadFile(name) {
+      currentFile = name;
+      currentFilenameEl.textContent = name;
+      editor.value = files[name] || '';
+      updateLineNumbers();
+      renderFileList();
+      saveState();
+    }
+
+    editor.addEventListener('input', () => {
+      files[currentFile] = editor.value;
+      updateLineNumbers();
+      saveState();
+    });
+
+    editor.addEventListener('scroll', () => {
+      lineNumbers.scrollTop = editor.scrollTop;
+    });
+
+    // Barra de símbolos rápidos
+    symbolBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.sym-btn');
+      if (!btn) return;
+      const sym = btn.dataset.sym;
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const pairs = { '{': '}', '(': ')', '[': ']', '"': '"', "'": "'" };
+      const insertText = pairs[sym] ? sym + pairs[sym] : sym;
+
+      editor.value = editor.value.substring(0, start) + insertText + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + sym.length;
+      editor.focus();
+      files[currentFile] = editor.value;
+      updateLineNumbers();
+      saveState();
+    });
+
+    // Subtabs Código / Preview
+    function switchEditorSubtab(mode) {
+      const tabCode = document.getElementById('tab-code');
+      const tabPreview = document.getElementById('tab-preview');
+      if (mode === 'preview') {
+        tabCode.classList.remove('active');
+        tabPreview.classList.add('active');
+        codeContainer.style.display = 'none';
+        symbolBar.style.display = 'none';
+        previewFrame.style.display = 'block';
+        runProject();
+      } else {
+        tabPreview.classList.remove('active');
+        tabCode.classList.add('active');
+        previewFrame.style.display = 'none';
+        codeContainer.style.display = 'flex';
+        symbolBar.style.display = 'flex';
+      }
+    }
+
+    document.getElementById('tab-code').addEventListener('click', () => switchEditorSubtab('code'));
+    document.getElementById('tab-preview').addEventListener('click', () => switchEditorSubtab('preview'));
+
+    // Executar projeto no iframe + capturar logs
+    function logTerminal(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = `log-line log-${type}`;
+      line.textContent = msg;
+      termOutput.appendChild(line);
+      termOutput.scrollTop = termOutput.scrollHeight;
+    }
+
+    function runProject() {
+      const html = files['index.html'] || '';
+      const css = Object.entries(files)
+        .filter(([k]) => k.endsWith('.css'))
+        .map(([, v]) => v)
+        .join('\n');
+      const js = Object.entries(files)
+        .filter(([k]) => k.endsWith('.js'))
+        .map(([, v]) => v)
+        .join('\n');
+
+      const consoleHook = `
+        <script>
+          (function(){
+            const send = (type, args) => window.parent.postMessage({ source: 'nexus-preview', type, msg: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') }, '*');
+            console.log = (...a) => send('info', a);
+            console.warn = (...a) => send('warn', a);
+            console.error = (...a) => send('err', a);
+            window.onerror = (m, u, l) => send('err', [m + ' (linha ' + l + ')']);
+          })();
+        <\/script>
+      `;
+
+      const fullDoc = `<!DOCTYPE html><html><head><style>${css}</style>${consoleHook}</head><body>${html}<script>${js}<\/script></body></html>`;
+      previewFrame.srcdoc = fullDoc;
+      logTerminal('▶ Projeto executado.', 'sys');
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.source === 'nexus-preview') {
+        logTerminal(`[App] ${e.data.msg}`, e.data.type);
+      }
+    });
+
+    document.getElementById('btn-run').addEventListener('click', () => {
+      switchEditorSubtab('preview');
+    });
+
+    // Novo arquivo e reset
+    document.getElementById('btn-new-file').addEventListener('click', () => {
+      const name = prompt('Nome do novo arquivo (ex: utils.js ou sobre.html):');
+      if (!name) return;
+      const clean = name.trim();
+      if (!clean) return;
+      if (!files[clean]) files[clean] = '';
+      loadFile(clean);
+    });
+
+    document.getElementById('btn-reset-project').addEventListener('click', () => {
+      if (confirm('Restaurar os arquivos iniciais de exemplo?')) {
+        files = { ...DEFAULT_FILES };
+        loadFile('index.html');
+        logTerminal('↺ Projeto restaurado.', 'sys');
+      }
+    });
+
+    // Terminal interativo
+    document.getElementById('terminal-cmd').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const cmd = e.target.value.trim();
+        if (!cmd) return;
+        logTerminal(`❯ ${cmd}`, 'sys');
+        e.target.value = '';
+        if (cmd === 'clear') {
+          termOutput.innerHTML = '';
+          return;
+        }
+        if (cmd === 'help') {
+          logTerminal('Comandos: clear, files, ou qualquer expressão JavaScript.', 'info');
+          return;
+        }
+        if (cmd === 'files') {
+          logTerminal('Arquivos: ' + Object.keys(files).join(', '), 'info');
+          return;
+        }
+        try {
+          const res = eval(cmd);
+          logTerminal(String(res), 'info');
+        } catch (err) {
+          logTerminal(err.message, 'err');
+        }
+      }
+    });
+
+    document.getElementById('btn-clear-term').addEventListener('click', () => {
+      termOutput.innerHTML = '';
+    });
+
+    document.getElementById('btn-collapse-term').addEventListener('click', () => {
+      document.getElementById('panel-terminal').classList.toggle('collapsed');
+    });
+
+    // Trice AI Assistente
+    const aiMessages = document.getElementById('ai-messages');
+    const aiInput = document.getElementById('ai-input');
+
+    function addAiMsg(text, sender = 'bot', codeSnippet = null) {
+      const div = document.createElement('div');
+      div.className = `ai-msg ${sender}`;
+      div.innerHTML = text;
+      if (codeSnippet) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-run';
+        btn.style.marginTop = '6px';
+        btn.style.fontSize = '11px';
+        btn.textContent = '+ Inserir no Editor';
+        btn.onclick = () => {
+          editor.value += '\n' + codeSnippet;
+          files[currentFile] = editor.value;
+          updateLineNumbers();
+          saveState();
+          logTerminal(`✨ Trecho da Trice AI inserido em ${currentFile}`, 'sys');
+        };
+        div.appendChild(document.createElement('br'));
+        div.appendChild(btn);
+      }
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+
+    function handleAiPrompt(promptText) {
+      if (!promptText) return;
+      addAiMsg(promptText, 'user');
+      const lower = promptText.toLowerCase();
+
+      setTimeout(() => {
+        if (lower.includes('explicar')) {
+          const lines = editor.value.split('\n').length;
+          addAiMsg(`Você está editando <strong>${currentFile}</strong> (${lines} linhas). Use a barra rápida abaixo do código para inserir símbolos sem trocar de teclado.`);
+        } else if (lower.includes('botão') || lower.includes('neon')) {
+          const snippet = `<button style="padding:10px 18px;border:1px solid #00f3ff;background:#0d0d1a;color:#00f3ff;border-radius:8px;box-shadow:0 0 12px #00f3ff;">Botão Cósmico</button>`;
+          addAiMsg('Aqui está um botão neon pronto para o seu HTML:', 'bot', snippet);
+        } else if (lower.includes('revisar') || lower.includes('estrutura')) {
+          addAiMsg(`Projeto ativo com <strong>${Object.keys(files).length}</strong> arquivo(s): ${Object.keys(files).join(', ')}. Toque em <strong>▶ Executar</strong> para testar tudo.`);
+        } else {
+          addAiMsg(`Entendi! No próximo passo podemos conectar minha chave de API (OpenRouter / Google GenAI) para eu gerar e editar código completo no seu projeto <strong>${currentFile}</strong>.`);
+        }
+      }, 250);
+    }
+
+    document.getElementById('btn-send-ai').addEventListener('click', () => {
+      handleAiPrompt(aiInput.value.trim());
+      aiInput.value = '';
+    });
+
+    aiInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        handleAiPrompt(aiInput.value.trim());
+        aiInput.value = '';
+      }
+    });
+
+    document.querySelectorAll('.ai-chip').forEach((chip) => {
+      chip.addEventListener('click', () => handleAiPrompt(chip.dataset.prompt));
+    });
+
+    document.getElementById('btn-clear-ai').addEventListener('click', () => {
+      aiMessages.innerHTML = '<div class="ai-msg bot">Chat limpo. Como posso ajudar no seu código?</div>';
+    });
+
+    // Navegação inferior (Modo Retrato)
+    function activateMobilePanel(panelId) {
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.target === panelId && (!b.dataset.mode || b.dataset.mode === 'code'));
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        const mode = btn.dataset.mode;
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        document.getElementById(target).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (target === 'panel-editor' && mode) {
+          switchEditorSubtab(mode);
+        }
+      });
+    });
+
+    // Alternar manualmente Modo PC / Mobile
+    const btnToggleLayout = document.getElementById('btn-toggle-layout');
+    btnToggleLayout.addEventListener('click', () => {
+      const isForced = document.body.classList.toggle('force-landscape');
+      btnToggleLayout.textContent = isForced ? '📱 Modo Mobile' : '🖥️ Modo PC';
+    });
+
+    // Inicializar
+    loadFile(currentFile);
+
+    // Registrar Service Worker PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log('🚀 Nexus Code PWA ativo!'))
+          .catch((err) => console.error('Erro no Service Worker:', err));
+      });
+    }
+  </script>
+</body>
+</html>
