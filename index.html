@@ -427,6 +427,54 @@
       }
     }
 
+    /* Em telas largas (paisagem), o layout muda para o estilo PC */
+    @media (min-width: 821px), (orientation: landscape) {
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(110px, var(--left-col-width)) 6px 1fr 6px minmax(150px, var(--right-col-width));
+        grid-template-rows: 1fr 6px minmax(90px, var(--term-height));
+        grid-template-areas:
+          "files res-left center res-right ai"
+          "files res-left res-term res-right ai"
+          "files res-left terminal res-right ai";
+        background: var(--border);
+      }
+      .workspace .panel {
+        display: flex;
+        border: none;
+      }
+      .workspace .resizer-col,
+      .workspace .resizer-row {
+        display: flex;
+      }
+      .mobile-nav {
+        display: none;
+      }
+    }
+
+    /* Também aplica o estilo PC se o usuário ativar pelo botão */
+    body.force-landscape .workspace {
+      display: grid;
+      grid-template-columns: minmax(110px, var(--left-col-width)) 6px 1fr 6px minmax(150px, var(--right-col-width));
+      grid-template-rows: 1fr 6px minmax(90px, var(--term-height));
+      grid-template-areas:
+        "files res-left center res-right ai"
+        "files res-left res-term res-right ai"
+        "files res-left terminal res-right ai";
+      background: var(--border);
+    }
+    body.force-landscape .workspace .panel {
+      display: flex;
+      border: none;
+    }
+    body.force-landscape .workspace .resizer-col,
+    body.force-landscape .workspace .resizer-row {
+      display: flex;
+    }
+    body.force-landscape .mobile-nav {
+      display: none;
+    }
+
     /* Estilo PC no modo paisagem (ou forçado por classe) */
     @media (orientation: landscape) {
       .workspace {
