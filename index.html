@@ -383,17 +383,27 @@
       font-weight: 600;
     }
 
-    @media (max-width: 720px) and (orientation: portrait) {
-      body:not(.force-landscape) .workspace {
+  @media (max-width: 720px) {
+      body:not(.force-landscape):not(.unlock-portrait) .workspace {
         display: flex;
         flex-direction: column;
       }
-      body:not(.force-landscape) .workspace .panel { display: none; flex: 1; }
-      body:not(.force-landscape) .workspace .panel.mobile-active { display: flex; }
-      body:not(.force-landscape) .workspace .resizer-col,
-      body:not(.force-landscape) .workspace .resizer-row { display: none; }
-      body:not(.force-landscape) .mobile-nav { display: flex; }
+      body:not(.force-landscape):not(.unlock-portrait) .workspace .panel { display: none; flex: 1; }
+      body:not(.force-landscape):not(.unlock-portrait) .workspace .panel.mobile-active { display: flex; }
+      body:not(.force-landscape):not(.unlock-portrait) .workspace .resizer-col,
+      body:not(.force-landscape):not(.unlock-portrait) .workspace .resizer-row { display: none; }
+      body:not(.force-landscape):not(.unlock-portrait) .mobile-nav { display: flex; }
     }
+
+    body.unlock-portrait .workspace {
+      display: flex;
+      flex-direction: column;
+    }
+    body.unlock-portrait .workspace .panel { display: none; flex: 1; }
+    body.unlock-portrait .workspace .panel.mobile-active { display: flex; }
+    body.unlock-portrait .workspace .resizer-col,
+    body.unlock-portrait .workspace .resizer-row { display: none; }
+    body.unlock-portrait .mobile-nav { display: flex; }
 
     /* Janela flutuante de símbolos */
     .sym-window {
@@ -709,56 +719,68 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
-  // Botão de travar / destravar em paisagem
+ // Botão de travar / destravar em paisagem
     const btnRotate = document.getElementById("btn-rotate-layout");
     let landscapeLocked = false;
 
-    async function unlockScreenOrientation() {
-      try {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-      } catch (_) {}
-
-      try {
-        if (screen.orientation && screen.orientation.unlock) {
-          screen.orientation.unlock();
-        }
-      } catch (_) {}
+    async function exitFullscreenSafe() {
+      const exitFn =
+        document.exitFullscreen ||
+        document.webkitExitFullscreen ||
+        document.mozCancelFullScreen ||
+        document.msExitFullscreen;
+      if (exitFn && (document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await exitFn.call(document);
+        } catch (_) {}
+      }
     }
 
-    async function lockScreenLandscape() {
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        }
-      } catch (_) {}
-
-      if (screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock("landscape");
+    async function enterFullscreenSafe() {
+      const el = document.documentElement;
+      const reqFn =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.mozRequestFullScreen ||
+        el.msRequestFullscreen;
+      if (reqFn && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        try {
+          await reqFn.call(el);
+        } catch (_) {}
       }
     }
 
     btnRotate.addEventListener("click", async () => {
       if (!landscapeLocked) {
         landscapeLocked = true;
+        document.body.classList.remove("unlock-portrait");
         document.body.classList.add("force-landscape");
         btnRotate.title = "Destravar tela";
 
+        await enterFullscreenSafe();
         try {
-          await lockScreenLandscape();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape");
+          }
           logTerm("Tela travada em paisagem.", "term-sys");
         } catch (_) {
-          logTerm("Trava física não suportada neste navegador; modo paisagem forçado.", "term-sys");
+          logTerm("Modo paisagem ativado.", "term-sys");
         }
       } else {
         landscapeLocked = false;
         document.body.classList.remove("force-landscape");
+        document.body.classList.add("unlock-portrait");
         btnRotate.title = "Travar em paisagem";
 
-        await unlockScreenOrientation();
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+
+        await exitFullscreenSafe();
         window.dispatchEvent(new Event("resize"));
-        logTerm("Tela destravada.", "term-sys");
+        logTerm("Modo paisagem desativado.", "term-sys");
       }
     });
     
