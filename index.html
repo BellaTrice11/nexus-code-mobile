@@ -744,7 +744,7 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
-    // Botão de travar / destravar em paisagem (sem tela cheia forçada)
+  // Botão de travar / destravar em paisagem (sem tela cheia, sem aviso grande do Chrome)
     const btnRotate = document.getElementById("btn-rotate-layout");
     const topToast = document.getElementById("top-toast");
     let landscapeLocked = false;
@@ -760,6 +760,37 @@
       }, 1100);
     }
 
+    btnRotate.addEventListener("click", async () => {
+      if (!landscapeLocked) {
+        landscapeLocked = true;
+        document.body.classList.remove("force-portrait");
+        document.body.classList.add("force-landscape");
+        btnRotate.title = "Destravar tela";
+
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape");
+          }
+        } catch (_) {}
+
+        showQuickToast("Paisagem travada");
+        logTerm("Modo paisagem ativado.", "term-sys");
+      } else {
+        landscapeLocked = false;
+        document.body.classList.remove("force-landscape");
+        document.body.classList.add("force-portrait");
+        btnRotate.title = "Travar em paisagem";
+
+        try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+
+        showQuickToast("Modo normal");
+        logTerm("Modo paisagem desativado.", "term-sys");
+      }
+    });
     btnRotate.addEventListener("click", async () => {
       if (!landscapeLocked) {
         landscapeLocked = true;
