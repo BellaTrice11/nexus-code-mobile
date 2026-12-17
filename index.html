@@ -20,6 +20,9 @@
       --neon-pink: #ec4899;
       --danger: #f43f5e;
       --ok: #10b981;
+      --left-col-width: 150px;
+      --right-col-width: 270px;
+      --term-height: 125px;
     }
 
     * { box-sizing: border-box; }
@@ -77,6 +80,19 @@
       cursor: pointer;
     }
     button:active { transform: scale(0.97); }
+    .btn-rotate {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 8px;
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+    }
+    body.force-landscape .btn-rotate {
+      border-color: var(--neon-pink);
+      color: var(--neon-pink);
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.35);
+    }
     .btn-run {
       background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan));
       color: #050512;
@@ -92,12 +108,13 @@
     .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 150px 1fr 270px;
-      grid-template-rows: 1fr 125px;
+      grid-template-columns: var(--left-col-width) 8px 1fr 8px var(--right-col-width);
+      grid-template-rows: 1fr 8px var(--term-height);
       grid-template-areas:
-        "files center ai"
-        "files terminal ai";
-      gap: 1px;
+        "files res-left center res-right ai"
+        "files res-left res-term res-right ai"
+        "files res-left terminal res-right ai";
+      gap: 0;
       background: var(--border);
       min-height: 0;
     }
@@ -128,6 +145,52 @@
     #panel-center { grid-area: center; }
     #panel-ai { grid-area: ai; }
     #panel-terminal { grid-area: terminal; }
+
+    /* Alças de redimensionamento no modo paisagem */
+    .resizer-col,
+    .resizer-row {
+      background: var(--bg-panel-alt);
+      touch-action: none;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .resizer-col {
+      cursor: col-resize;
+    }
+    #resizer-left { grid-area: res-left; }
+    #resizer-right { grid-area: res-right; }
+    .resizer-col::after {
+      content: "";
+      width: 2px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.45);
+    }
+    .resizer-col:active::after,
+    .resizer-col.dragging::after {
+      background: var(--neon-cyan);
+      height: 44px;
+    }
+
+    .resizer-row {
+      grid-area: res-term;
+      cursor: row-resize;
+    }
+    .resizer-row::after {
+      content: "";
+      height: 2px;
+      width: 28px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.5);
+    }
+    .resizer-row:active::after,
+    .resizer-row.dragging::after {
+      background: var(--neon-pink);
+      width: 44px;
+    }
 
     /* Lista de arquivos */
     .file-list {
@@ -321,13 +384,15 @@
     }
 
     @media (max-width: 720px) and (orientation: portrait) {
-      .workspace {
+      body:not(.force-landscape) .workspace {
         display: flex;
         flex-direction: column;
       }
-      .workspace .panel { display: none; flex: 1; }
-      .workspace .panel.mobile-active { display: flex; }
-      .mobile-nav { display: flex; }
+      body:not(.force-landscape) .workspace .panel { display: none; flex: 1; }
+      body:not(.force-landscape) .workspace .panel.mobile-active { display: flex; }
+      body:not(.force-landscape) .workspace .resizer-col,
+      body:not(.force-landscape) .workspace .resizer-row { display: none; }
+      body:not(.force-landscape) .mobile-nav { display: flex; }
     }
 
     /* Janela flutuante de símbolos */
@@ -391,6 +456,12 @@
         <span>NEXUS CODE</span>
       </div>
       <div class="top-actions">
+        <button class="btn-rotate" id="btn-rotate-layout" type="button" title="Girar tela / Alternar paisagem" aria-label="Girar tela">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+        </button>
         <button class="btn-sym" id="toggle-sym" title="Símbolos e Tab">⌨ Símbolos</button>
         <button class="btn-run" id="btn-run">▶ Executar</button>
       </div>
@@ -405,6 +476,8 @@
         </div>
         <div class="file-list" id="file-list"></div>
       </section>
+
+      <div class="resizer-col" id="resizer-left" data-side="left" title="Arrastar largura da Raiz"></div>
 
       <!-- Editor / Preview -->
       <section class="panel mobile-active" id="panel-center">
@@ -422,6 +495,10 @@
           <iframe id="preview" sandbox="allow-scripts allow-modals"></iframe>
         </div>
       </section>
+
+      <div class="resizer-row" id="resizer-term" title="Arrastar altura do Terminal"></div>
+
+      <div class="resizer-col" id="resizer-right" data-side="right" title="Arrastar largura da Trice AI"></div>
 
       <!-- Trice AI -->
       <section class="panel" id="panel-ai">
@@ -627,6 +704,26 @@
     document.getElementById("btn-run").onclick = runCode;
     document.getElementById("btn-clear-term").onclick = () => (termLog.innerHTML = "");
 
+    // Botão de rotação / modo paisagem
+    const btnRotate = document.getElementById("btn-rotate-layout");
+    btnRotate.addEventListener("click", async () => {
+      const forced = document.body.classList.toggle("force-landscape");
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          if (forced) {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen().catch(() => {});
+            }
+            await screen.orientation.lock("landscape");
+          } else {
+            screen.orientation.unlock();
+          }
+        }
+      } catch (_) {
+        logTerm("Rotação física bloqueada pelo sistema; modo paisagem alternado.", "term-sys");
+      }
+    });
+
     // Navegação mobile retrato
     document.querySelectorAll(".mobile-nav button").forEach((btn) => {
       btn.onclick = () => {
@@ -638,6 +735,76 @@
         });
         if (btn.dataset.sub) setCenterMode(btn.dataset.sub);
       };
+    });
+
+    // Redimensionar colunas laterais (Raiz e Trice AI) para dar mais espaço ao editor
+    const rootStyle = document.documentElement.style;
+    document.querySelectorAll(".resizer-col").forEach((handle) => {
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add("dragging");
+
+        const side = handle.dataset.side;
+        const startX = e.clientX;
+        const computed = getComputedStyle(document.documentElement);
+        const startLeft = parseFloat(computed.getPropertyValue("--left-col-width")) || 150;
+        const startRight = parseFloat(computed.getPropertyValue("--right-col-width")) || 270;
+
+        const onMove = (moveEvent) => {
+          const deltaX = moveEvent.clientX - startX;
+          const maxSide = Math.max(160, window.innerWidth * 0.45);
+
+          if (side === "left") {
+            const nextLeft = Math.max(70, Math.min(maxSide, startLeft + deltaX));
+            rootStyle.setProperty("--left-col-width", nextLeft + "px");
+          } else if (side === "right") {
+            // Arrastar para a direita (+deltaX) diminui a largura da IA e alarga o editor
+            const nextRight = Math.max(90, Math.min(maxSide, startRight - deltaX));
+            rootStyle.setProperty("--right-col-width", nextRight + "px");
+          }
+        };
+
+        const onUp = () => {
+          handle.classList.remove("dragging");
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          handle.removeEventListener("pointercancel", onUp);
+        };
+
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+      });
+    });
+
+    // Redimensionar altura do terminal
+    const resizerTerm = document.getElementById("resizer-term");
+    resizerTerm.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      resizerTerm.setPointerCapture(e.pointerId);
+      resizerTerm.classList.add("dragging");
+
+      const startY = e.clientY;
+      const startHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--term-height")) || 125;
+
+      const onMove = (moveEvent) => {
+        const deltaY = startY - moveEvent.clientY;
+        const maxHeight = Math.max(120, window.innerHeight * 0.5);
+        const nextHeight = Math.max(55, Math.min(maxHeight, startHeight + deltaY));
+        rootStyle.setProperty("--term-height", nextHeight + "px");
+      };
+
+      const onUp = () => {
+        resizerTerm.classList.remove("dragging");
+        resizerTerm.removeEventListener("pointermove", onMove);
+        resizerTerm.removeEventListener("pointerup", onUp);
+        resizerTerm.removeEventListener("pointercancel", onUp);
+      };
+
+      resizerTerm.addEventListener("pointermove", onMove);
+      resizerTerm.addEventListener("pointerup", onUp);
+      resizerTerm.addEventListener("pointercancel", onUp);
     });
 
     // ================= Janela Flutuante de Símbolos =================
