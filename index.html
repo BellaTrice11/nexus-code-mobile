@@ -403,27 +403,52 @@
       font-weight: 600;
     }
 
-    /* Em telas estreitas (retrato), mantém layout focado com navegação embaixo e respiro estilo PC */
+ /* Em telas estreitas (retrato), mantém layout focado com navegação embaixo */
     @media (max-width: 820px) {
-      .workspace {
+      body:not(.force-landscape) .workspace {
         display: flex;
         flex-direction: column;
         background: var(--bg-deep);
       }
-      .workspace .panel {
+      body:not(.force-landscape) .workspace .panel {
         display: none;
         flex: 1;
         border: 1px solid var(--border);
       }
-      .workspace .panel.mobile-active {
+      body:not(.force-landscape) .workspace .panel.mobile-active {
         display: flex;
+      }
+      body:not(.force-landscape) .workspace .resizer-col,
+      body:not(.force-landscape) .workspace .resizer-row {
+        display: none;
+      }
+      body:not(.force-landscape) .mobile-nav {
+        display: flex;
+      }
+    }
+
+    /* Estilo PC no modo paisagem (ou forçado por classe) */
+    @media (orientation: landscape) {
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(110px, var(--left-col-width)) 6px 1fr 6px minmax(150px, var(--right-col-width));
+        grid-template-rows: 1fr 6px minmax(90px, var(--term-height));
+        grid-template-areas:
+          "files res-left center res-right ai"
+          "files res-left res-term res-right ai"
+          "files res-left terminal res-right ai";
+        background: var(--border);
+      }
+      .workspace .panel {
+        display: flex;
+        border: none;
       }
       .workspace .resizer-col,
       .workspace .resizer-row {
-        display: none;
+        display: flex;
       }
       .mobile-nav {
-        display: flex;
+        display: none;
       }
     }
 
