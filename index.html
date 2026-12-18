@@ -1391,6 +1391,7 @@ document.addEventListener("fullscreenchange", () => {
     }
 
    
+
 function renderAiResponse(container, response) {
   container.replaceChildren();
 
@@ -1398,37 +1399,34 @@ function renderAiResponse(container, response) {
 
   let lastIndex = 0;
   let match;
+  let foundCode = false;
 
-  while ((match = regex.exec(response)) !== null) {
-    // Texto antes do bloco
-    const before = response.slice(lastIndex, match.index);
+  function addText(text) {
+    if (!text.trim()) return;
 
-    if (before) {
-      const text = document.createElement("div");
-      text.textContent = before;
-      container.appendChild(text);
-    }
+    const element = document.createElement("div");
+    element.textContent = text;
+    container.appendChild(element);
+  }
 
-    const code = match[2].replace(/\n$/, "");
-
-    // Caixa do código
+  function addCodeBlock(code, language) {
     const block = document.createElement("div");
     block.className = "ai-code-block";
 
-    const language = document.createElement("div");
-    language.textContent = match[1].trim() || "CÓDIGO";
-    language.style.cssText =
+    const title = document.createElement("div");
+    title.textContent = language || "CÓDIGO";
+    title.style.cssText =
       "color:#c4b5fd;font-size:10px;margin-bottom:7px;font-weight:bold;";
 
     const pre = document.createElement("pre");
     const codeElement = document.createElement("code");
-    codeElement.textContent = code;
 
+    codeElement.textContent = code;
     pre.appendChild(codeElement);
-    block.appendChild(language);
+
+    block.appendChild(title);
     block.appendChild(pre);
 
-    // Botões de ação
     const actions = document.createElement("div");
     actions.className = "ai-code-actions";
 
@@ -1471,55 +1469,89 @@ function renderAiResponse(container, response) {
 
     block.appendChild(actions);
     container.appendChild(block);
+  }
+
+  // 1. Reconhece blocos Markdown
+  while ((match = regex.exec(response)) !== null) {
+    foundCode = true;
+
+    addText(response.slice(lastIndex, match.index));
+
+    const code = match[2].replace(/\n$/, "");
+    const language = match[1].trim() || "CÓDIGO";
+
+    addCodeBlock(code, language);
 
     lastIndex = regex.lastIndex;
   }
 
-  // Texto depois do último bloco
-  const remaining = response.slice(lastIndex);
-
-  if (remaining) {
-    const text = document.createElement("div");
-    text.textContent = remaining;
-    container.appendChild(text);
+  if (foundCode) {
+    addText(response.slice(lastIndex));
+    return;
   }
 
-  // Resposta sem blocos de código
-  if (!regex.lastIndex) {
-    container.textContent = response;
+  // 2. Reconhece código enviado sem três crases
+  const plainCode = response.trim();
+
+  const codePatterns = [
+    /^(console\.|document\.|window\.|alert\(|prompt\()/,
+    /^(const|let|var|function|async function|class|import|export)\b/m,
+    /^(if|else|for|while|switch|try|catch)\s*[\({]/m,
+    /^(return|throw|await)\b/m,
+    /=>|===|!==|;\s*$/m,
+    /^\s*<\/?[a-z][^>]*>/im,
+    /^\s*@?[.#]?[a-z][\w-]*\s*\{/im,
+    /^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE TABLE)\b/im
+  ];
+
+  const looksLikeCode = codePatterns.some(pattern =>
+    pattern.test(plainCode)
+  );
+
+  if (looksLikeCode) {
+    addCodeBlock(plainCode, "CÓDIGO DETECTADO");
+  } else {
+    addText(response);
   }
 }
 
 
-    async function handleAiPrompt(promptText) {
-      const text = promptText.trim();
-      if (!text) return;
+async function handleAiPrompt(promptText) {
+  const text = promptText.trim();
+  if (!text) return;
 
-      const apiKey = apiKeyInput.value.trim();
-      if (!apiKey) {
-        addAiMsg("Cole primeiro sua chave do OpenRouter (sk-or-v1-...) no campo acima!", "err");
-        return;
-      }
+  const apiKey = apiKeyInput.value.trim();
 
-      addAiMsg(text, "user");
-      aiInput.value = "";
-      const thinking = addAiMsg("Trice pensando...", "ai");
+  if (!apiKey) {
+    addAiMsg(
+      "Cole primeiro sua chave do OpenRouter (sk-or-v1-...) no campo acima!",
+      "err"
+    );
+    return;
+  }
 
-      try {
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + apiKey,
-            "Content-Type": "application/json",
-            "HTTP-Referer": location.origin,
-            "X-Title": "Nexus Code Mobile"
-          },
-          body: JSON.stringify({
-            model: modelSelect.value,
-            messages: [
-              {
-                role: "system",
-               content: `Você é a Trice AI, assistente de programação do Nexus Code Mobile. Responda em português de forma clara, direta e prática.
+  addAiMsg(text, "user");
+  aiInput.value = "";
+
+  const thinking = addAiMsg("Trice pensando...", "ai");
+
+  try {
+    const res = await fetch(
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiKey,
+          "Content-Type": "application/json",
+          "HTTP-Referer": location.origin,
+          "X-Title": "Nexus Code Mobile"
+        },
+        body: JSON.stringify({
+          model: modelSelect.value,
+          messages: [
+            {
+              role: "system",
+              content: `Você é a Trice AI, assistente de programação do Nexus Code Mobile. Responda em português de forma clara, direta e prática.
 
 IMPORTANTE: Sempre que fornecer código, coloque-o dentro de um bloco Markdown com três crases. Exemplo:
 \`\`\`javascript
@@ -1534,34 +1566,51 @@ Código atual:
 \`\`\`
 ${editor.value.slice(0, 6000)}
 \`\`\``
-              },
-              { role: "user", content: text }
-            ]
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || "Erro " + res.status + " no OpenRouter");
-        }
-       renderAiResponse(
-  thinking,
-  data?.choices?.[0]?.message?.content || "Sem resposta do modelo."
-);
-      } catch (err) {
-        thinking.className = "msg err";
-        thinking.textContent = "Erro: " + err.message;
-        logTerm("Trice AI erro: " + err.message, "term-err");
-        addProblem("Trice AI: " + err.message, "error", currentFile);
+            },
+            {
+              role: "user",
+              content: text
+            }
+          ]
+        })
       }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(
+        data?.error?.message ||
+        "Erro " + res.status + " no OpenRouter"
+      );
     }
 
-    aiSend.onclick = () => handleAiPrompt(aiInput.value);
-    aiInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleAiPrompt(aiInput.value);
-    });
+    renderAiResponse(
+      thinking,
+      data?.choices?.[0]?.message?.content ||
+      "Sem resposta do modelo."
+    );
 
-    logTerm("Nexus Code pronto.", "term-sys");
+  } catch (err) {
+    thinking.className = "msg err";
+    thinking.textContent = "Erro: " + err.message;
+
+    logTerm("Trice AI erro: " + err.message, "term-err");
+    addProblem("Trice AI: " + err.message, "error", currentFile);
+  }
+}
+
+
+aiSend.onclick = () => handleAiPrompt(aiInput.value);
+
+aiInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    handleAiPrompt(aiInput.value);
+  }
+});
+
+logTerm("Nexus Code pronto.", "term-sys");
+
   </script>
 </body>
 </html>
