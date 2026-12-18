@@ -1519,7 +1519,21 @@ function renderAiResponse(container, response) {
             messages: [
               {
                 role: "system",
-                content: `Você é a Trice AI, assistente de programação do Nexus Code Mobile. Responda em português de forma clara, direta e prática. Arquivo aberto: ${currentFile}\n\nCódigo atual:\n\`\`\`\n${editor.value.slice(0, 6000)}\n\`\`\``
+               content: `Você é a Trice AI, assistente de programação do Nexus Code Mobile. Responda em português de forma clara, direta e prática.
+
+IMPORTANTE: Sempre que fornecer código, coloque-o dentro de um bloco Markdown com três crases. Exemplo:
+\`\`\`javascript
+console.log("Olá!");
+\`\`\`
+
+Nunca apresente código para o usuário sem essas marcações.
+
+Arquivo aberto: ${currentFile}
+
+Código atual:
+\`\`\`
+${editor.value.slice(0, 6000)}
+\`\`\``
               },
               { role: "user", content: text }
             ]
