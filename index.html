@@ -759,6 +759,55 @@ button,
 }
 
     
+/* Blocos de código da Trice AI */
+.ai-code-block {
+  margin-top: 8px;
+  padding: 8px;
+  background: #070719;
+  border: 1px solid #34306a;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.ai-code-block pre {
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ai-code-block code {
+  color: #a5f3fc;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+
+.ai-code-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.ai-code-actions button {
+  flex: 1;
+  padding: 7px 5px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.ai-btn-paste {
+  background: #164e63;
+  border-color: #22d3ee;
+}
+
+.ai-btn-replace {
+  background: #581c87;
+  border-color: #a855f7;
+}
+
+
+    
   </style>
 </head>
 <body>
@@ -1341,6 +1390,107 @@ document.addEventListener("fullscreenchange", () => {
       return div;
     }
 
+   
+function renderAiResponse(container, response) {
+  container.replaceChildren();
+
+  const regex = /```([^\n`]*)\r?\n([\s\S]*?)```/g;
+
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(response)) !== null) {
+    // Texto antes do bloco
+    const before = response.slice(lastIndex, match.index);
+
+    if (before) {
+      const text = document.createElement("div");
+      text.textContent = before;
+      container.appendChild(text);
+    }
+
+    const code = match[2].replace(/\n$/, "");
+
+    // Caixa do código
+    const block = document.createElement("div");
+    block.className = "ai-code-block";
+
+    const language = document.createElement("div");
+    language.textContent = match[1].trim() || "CÓDIGO";
+    language.style.cssText =
+      "color:#c4b5fd;font-size:10px;margin-bottom:7px;font-weight:bold;";
+
+    const pre = document.createElement("pre");
+    const codeElement = document.createElement("code");
+    codeElement.textContent = code;
+
+    pre.appendChild(codeElement);
+    block.appendChild(language);
+    block.appendChild(pre);
+
+    // Botões de ação
+    const actions = document.createElement("div");
+    actions.className = "ai-code-actions";
+
+    const pasteButton = document.createElement("button");
+    pasteButton.type = "button";
+    pasteButton.className = "ai-btn-paste";
+    pasteButton.textContent = "📋 Colar";
+
+    pasteButton.onclick = () => {
+      insertAtCursor(code);
+      showQuickToast("Código colado no editor!");
+    };
+
+    const replaceButton = document.createElement("button");
+    replaceButton.type = "button";
+    replaceButton.className = "ai-btn-replace";
+    replaceButton.textContent = "🔄 Substituir";
+
+    replaceButton.onclick = () => {
+      const confirmed = confirm(
+        "Isso vai substituir TODO o conteúdo do editor. Deseja continuar?"
+      );
+
+      if (!confirmed) return;
+
+      editor.value = code;
+
+      editor.dispatchEvent(new Event("input", {
+        bubbles: true
+      }));
+
+      editor.focus();
+      editor.setSelectionRange(code.length, code.length);
+
+      showQuickToast("Editor atualizado pela Trice AI!");
+    };
+
+    actions.appendChild(pasteButton);
+    actions.appendChild(replaceButton);
+
+    block.appendChild(actions);
+    container.appendChild(block);
+
+    lastIndex = regex.lastIndex;
+  }
+
+  // Texto depois do último bloco
+  const remaining = response.slice(lastIndex);
+
+  if (remaining) {
+    const text = document.createElement("div");
+    text.textContent = remaining;
+    container.appendChild(text);
+  }
+
+  // Resposta sem blocos de código
+  if (!regex.lastIndex) {
+    container.textContent = response;
+  }
+}
+
+
     async function handleAiPrompt(promptText) {
       const text = promptText.trim();
       if (!text) return;
@@ -1380,7 +1530,10 @@ document.addEventListener("fullscreenchange", () => {
         if (!res.ok) {
           throw new Error(data?.error?.message || "Erro " + res.status + " no OpenRouter");
         }
-        thinking.textContent = data?.choices?.[0]?.message?.content || "Sem resposta do modelo.";
+       renderAiResponse(
+  thinking,
+  data?.choices?.[0]?.message?.content || "Sem resposta do modelo."
+);
       } catch (err) {
         thinking.className = "msg err";
         thinking.textContent = "Erro: " + err.message;
