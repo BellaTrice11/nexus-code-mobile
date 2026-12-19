@@ -3,8 +3,8 @@
   "short_name": "Nexus",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
+  "orientation": "any",
   "background_color": "#060616",
   "theme_color": "#060616",
   "icons": [
